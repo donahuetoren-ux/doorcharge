@@ -427,6 +427,7 @@
       $('#runEtaLabel').textContent = 'left';
     }
     $('#runCorr').textContent = String(s.corrections || 0);
+    $('#runCorr').nextElementSibling.textContent = s.corrections === 1 ? 'fix' : 'fixes';
 
     let note = '';
     if (s.status === 'paused') note = PAUSE_NOTES[s.pauseReason] || 'Paused.';

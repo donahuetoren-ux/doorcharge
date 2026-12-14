@@ -556,7 +556,10 @@
     if (s.state === 'paused') return PAUSE_NOTES[s.pauseReason] || 'Paused.';
     if (s.state === 'error') return s.error || 'Typing stopped unexpectedly.';
     if (s.state === 'stopped') return s.pauseReason === 'escape' ? 'Stopped with Esc.' : '';
-    if (s.state === 'done') return `${fmtInt(s.total)} characters · ${s.corrections || 0} corrections`;
+    if (s.state === 'done') {
+      const n = s.corrections || 0;
+      return `${fmtInt(s.total)} ${s.total === 1 ? 'character' : 'characters'} · ${n} ${n === 1 ? 'correction' : 'corrections'}`;
+    }
     if (s.state === 'countdown') return 'Esc cancels. Your own typing or clicks pause it.';
     return '';
   }

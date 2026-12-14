@@ -58,6 +58,7 @@ async function launch(options = {}) {
     channel: 'chromium',
     headless: true,
     viewport: options.viewport || { width: 1200, height: 860 },
+    deviceScaleFactor: options.deviceScaleFactor || 1,
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
   });
 

@@ -461,7 +461,7 @@
       cards.push(
         Charts.card({
           title: 'How long your pauses last',
-          subtitle: `All ${fmt.int(total)} pauses, by total length.`,
+          subtitle: total === 1 ? 'Your one pause, by length.' : `All ${fmt.int(total)} pauses, by total length.`,
           draw: (host) =>
             Charts.columns(host, {
               label: 'Pause length',
@@ -711,7 +711,7 @@
     const list = $('#samplesList');
     list.textContent = '';
     const words = sum(state.samples.map((x) => x.words));
-    $('#samplesSummary').textContent = state.samples.length ? `${fmt.plural(state.samples.length, 'sample')} · ${fmt.int(words)} words` : '';
+    $('#samplesSummary').textContent = state.samples.length ? `${fmt.plural(state.samples.length, 'sample')} · ${fmt.plural(words, 'word')}` : '';
     if (!state.samples.length) {
       list.appendChild(el('div', { class: 'list-empty', text: 'No samples yet. Paste text or import files above.' }));
       return;
@@ -745,7 +745,7 @@
     const firstLine = smp.text.replace(/\s+/g, ' ').trim().slice(0, 160);
     return el('div', { class: 'list-row' }, [
       el('div', { class: 'lr-main' }, [el('div', { class: 'lr-title', text: smp.title }), el('div', { class: 'lr-sub', text: firstLine })]),
-      el('div', { class: 'lr-stat', text: `${fmt.int(smp.words)} words` }),
+      el('div', { class: 'lr-stat', text: fmt.plural(smp.words, 'word') }),
       el('div', { class: 'lr-stat faint', text: `${sourceLabel(smp.source)} · ${fmt.timeAgo(smp.addedAt)}` }),
       el('div', { class: 'lr-actions' }, [view, del]),
       preview,
@@ -1028,6 +1028,7 @@
     $('#tdWpm').textContent = snap.state === 'typing' ? fmt.int(snap.wpm) : '–';
     $('#tdAvg').textContent = fmt.int(snap.avgWpm);
     $('#tdCorr').textContent = fmt.int(snap.corrections);
+    $('#tdCorr').nextElementSibling.textContent = snap.corrections === 1 ? 'correction' : 'corrections';
     $('#tdTime').textContent = fmt.clock(snap.elapsedMs);
     let label = 'Ready';
     if (snap.state === 'typing') label = `Typing · about ${fmt.duration(snap.etaMs)} left`;
@@ -1178,7 +1179,11 @@
         active ? el('span', { class: 'chip accent', text: 'Active' }) : null,
         el('span', { class: `chip ${qualityTone(q.label)}`, text: q.label }),
       ]),
-      el('div', { class: 'pc-figs' }, [fig(`${d.overallWpm} WPM`, 'pace'), fig(fmt.int(counts.samples || 0), 'samples'), fig(fmt.int(counts.recordings || 0), 'recordings')]),
+      el('div', { class: 'pc-figs' }, [
+        fig(`${d.overallWpm} WPM`, 'pace'),
+        fig(fmt.int(counts.samples || 0), counts.samples === 1 ? 'sample' : 'samples'),
+        fig(fmt.int(counts.recordings || 0), counts.recordings === 1 ? 'recording' : 'recordings'),
+      ]),
       el('div', {
         class: 'pc-meta',
         text: p.trainedAt ? `Analyzed ${fmt.timeAgo(p.trainedAt)} · created ${shortDate(p.createdAt)}` : `Not trained yet · created ${shortDate(p.createdAt)}`,
@@ -1274,7 +1279,7 @@
     rows.textContent = '';
     const row = (label, value) => rows.appendChild(el('div', null, [el('span', { text: label }), el('b', { class: 'num', text: value })]));
     row('Profiles', fmt.int(state.profiles.length));
-    row('Writing samples', `${fmt.int(totals.samples)} (${fmt.int(totals.words)} words)`);
+    row('Writing samples', `${fmt.int(totals.samples)} (${fmt.plural(totals.words, 'word')})`);
     row('Typing recordings', `${fmt.int(totals.recordings)} (${fmt.int(totals.keys)} keys)`);
     try {
       $('#pvBytes').textContent = fmt.bytes(await Store.bytesInUse());

@@ -514,6 +514,10 @@ h3 {
   fill: var(--text-2);
   font: 500 11.5px var(--font);
 }
+.viz .val-bg {
+  fill: var(--surface);
+  pointer-events: none;
+}
 .viz .val,
 .viz .ref-label {
   paint-order: stroke;

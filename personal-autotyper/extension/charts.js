@@ -272,7 +272,10 @@
         if (mark) g.appendChild(mark);
         marks.appendChild(g);
         texts.appendChild(s('text', { class: 'cat', x: labelW - 12, y: yRow + rowH / 2 + 4, 'text-anchor': 'end' }, fitText(d.label, labelW - 14, 11.5)));
-        texts.appendChild(s('text', { class: 'val', x: Math.max(x0, xEnd) + 6, y: yRow + rowH / 2 + 4 }, values[i]));
+        const vx = Math.max(x0, xEnd) + 6;
+        // A surface-colored backing so a reference line passes behind the value, not through it.
+        if (ref) texts.appendChild(s('rect', { class: 'val-bg', x: vx - 3, y: yRow + rowH / 2 - 8, width: Math.ceil(textWidth(values[i], 11.5, 600)) + 6, height: 16, rx: 3 }));
+        texts.appendChild(s('text', { class: 'val', x: vx, y: yRow + rowH / 2 + 4 }, values[i]));
         const hit = s('rect', { class: 'hit', x: 0, y: yRow, width: W, height: rowH });
         hits.appendChild(hit);
         hook(g, hit, mark, values[i], d.tipLabel || d.label);

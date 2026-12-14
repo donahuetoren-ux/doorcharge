@@ -184,6 +184,9 @@
     const field = active ? resolveEditable(active) : null;
     const ok = !!(field && !isOwnUi(field));
     const shown = ok ? field : lastField && lastField.isConnected ? lastField : null;
+    // An idle editor frame reports its editable <body> as active even when you are not in it (see pickFrame).
+    const doc = active && active.ownerDocument;
+    const atBody = ok && !nested && !!doc && (active === doc.body || active === doc.documentElement);
     return {
       version: VERSION,
       url: location.href,
@@ -191,6 +194,7 @@
       hasFocus: document.hasFocus(),
       focusedField: ok && !nested,
       nestedField: ok && nested,
+      bodyField: atBody,
       info: shown ? describeField(shown) : null,
       activeIsFrame,
       activeFrameUrl,
@@ -207,7 +211,8 @@
       if (!el || isOwnUi(el)) return;
       lastField = el;
       lastFocusAt = Date.now();
-      if (armed && e.isTrusted) onArmedField(el);
+      // Only a field you click or tab into counts; pages also move focus by script.
+      if (armed && e.isTrusted && Date.now() - lastGestureAt < 1500) onArmedField(el);
       if (run && run.waitingForField && e.isTrusted) reattach(el);
     },
     { capture: true }
@@ -574,6 +579,14 @@
 
   let armed = null; // { sessionId }
   let hoverRaf = 0;
+  let lastGestureAt = 0;
+
+  // Remembers your last click or key press, so armed mode can tell your choice from script focus.
+  const noteGesture = (e) => {
+    if (e.isTrusted) lastGestureAt = Date.now();
+  };
+  listen(document, 'pointerdown', noteGesture, { capture: true, passive: true });
+  listen(document, 'keydown', noteGesture, { capture: true, passive: true });
 
   function arm(msg) {
     armed = { sessionId: msg.sessionId };

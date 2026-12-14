@@ -1,0 +1,4 @@
+node_modules/
+test-results/
+# Built by "npm run build:editors" from test/e2e/fixtures/editors.jsx
+test/e2e/fixtures/editors.bundle.js

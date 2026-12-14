@@ -156,6 +156,18 @@
     return initPromise;
   }
 
+  /** The profile index; rebuilt if another page (the studio's "Delete everything") just cleared it. */
+  async function ensureMeta() {
+    await init();
+    let meta = await getMeta();
+    if (!meta) {
+      initPromise = null;
+      await init();
+      meta = await getMeta();
+    }
+    return meta;
+  }
+
   function sanitizeSettings(s) {
     const out = Object.assign({}, DEFAULT_SETTINGS, s || {});
     if (Engine()) {
@@ -212,8 +224,7 @@
    * ------------------------------------------------------------------ */
 
   async function listProfiles() {
-    const meta = await init();
-    const current = (await getMeta()) || meta;
+    const current = await ensureMeta();
     const keys = current.profileOrder.map(KEYS.profile);
     const data = await get(keys);
     return current.profileOrder.map((id) => data[KEYS.profile(id)]).filter(Boolean);
@@ -226,8 +237,7 @@
   }
 
   async function getActiveProfile() {
-    await init();
-    const meta = await getMeta();
+    const meta = await ensureMeta();
     let profile = await getProfile(meta.activeProfileId);
     if (!profile) {
       const all = await listProfiles();
@@ -244,7 +254,7 @@
   }
 
   async function setActiveProfile(id) {
-    const meta = await getMeta();
+    const meta = await ensureMeta();
     if (!meta.profileOrder.includes(id)) throw new Error('Profile not found');
     meta.activeProfileId = id;
     await saveMeta(meta);
@@ -258,7 +268,7 @@
   }
 
   async function createProfile(name) {
-    const meta = (await getMeta()) || (await init());
+    const meta = await ensureMeta();
     const profile = blankProfile(name || `Profile ${meta.profileOrder.length + 1}`, meta.profileOrder.length);
     meta.profileOrder.push(profile.id);
     await set({ [KEYS.profile(profile.id)]: profile, [KEYS.meta]: meta });
@@ -275,7 +285,7 @@
   async function duplicateProfile(id) {
     const source = await getProfile(id);
     if (!source) throw new Error('Profile not found');
-    const meta = await getMeta();
+    const meta = await ensureMeta();
     const copy = JSON.parse(JSON.stringify(source));
     copy.id = uid();
     copy.name = `${source.name} copy`.slice(0, 60);
@@ -293,7 +303,7 @@
   }
 
   async function deleteProfile(id) {
-    const meta = await getMeta();
+    const meta = await ensureMeta();
     if (meta.profileOrder.length <= 1) throw new Error('You need at least one profile. Reset it instead.');
     meta.profileOrder = meta.profileOrder.filter((p) => p !== id);
     if (meta.activeProfileId === id) meta.activeProfileId = meta.profileOrder[0];
@@ -433,10 +443,17 @@
   async function importProfile(data) {
     const obj = typeof data === 'string' ? JSON.parse(data) : data;
     if (!obj || obj.format !== EXPORT_FORMAT || !obj.profile) throw new Error('This file is not a Personal Autotyper profile export.');
-    const meta = await getMeta();
+    const meta = await ensureMeta();
     const profile = Object.assign(blankProfile(obj.profile.name, meta.profileOrder.length), obj.profile);
     profile.id = uid();
     profile.name = String(obj.profile.name || 'Imported profile').slice(0, 60);
+    const taken = new Set((await listProfiles()).map((p) => p.name));
+    if (taken.has(profile.name)) {
+      let n = 1;
+      let name = `${profile.name.slice(0, 48)} (imported)`;
+      while (taken.has(name)) name = `${profile.name.slice(0, 44)} (imported ${++n})`;
+      profile.name = name;
+    }
     profile.model = Engine() ? Engine().normalizeModel(profile.model) : profile.model;
     profile.updatedAt = Date.now();
     const samples = Array.isArray(obj.samples) ? obj.samples.filter((s) => s && typeof s.text === 'string') : [];

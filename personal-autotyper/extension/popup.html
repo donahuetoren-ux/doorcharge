@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Personal Autotyper</title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="top">
+        <img class="logo" src="icons/icon32.png" width="22" height="22" alt="" />
+        <div class="brand">Personal Autotyper</div>
+        <div class="profile-wrap">
+          <button class="profile-chip" id="profileChip" aria-haspopup="menu" aria-expanded="false" title="Switch typing profile">
+            <span class="dot" id="profileDot"></span>
+            <span class="profile-name" id="profileName">Profile</span>
+            <span class="chev" data-icon="chevron"></span>
+          </button>
+          <div class="menu" id="profileMenu" role="menu" hidden></div>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" id="tabbtn-type" aria-selected="true" aria-controls="tab-type" data-tab="type">Type</button>
+        <button role="tab" id="tabbtn-settings" aria-selected="false" aria-controls="tab-settings" data-tab="settings" tabindex="-1">Settings</button>
+        <button role="tab" id="tabbtn-training" aria-selected="false" aria-controls="tab-training" data-tab="training" tabindex="-1">Training</button>
+        <span class="tab-ink" aria-hidden="true"></span>
+      </nav>
+
+      <main class="panels">
+        <!-- Type ------------------------------------------------------------------>
+        <section class="panel" id="tab-type" role="tabpanel" aria-labelledby="tabbtn-type">
+          <div class="target" id="target" data-state="loading" aria-live="polite">
+            <span class="t-icon" id="targetIcon" data-icon="target"></span>
+            <div class="t-text">
+              <div class="t-title" id="targetTitle">Checking this page…</div>
+              <div class="t-sub" id="targetSub"></div>
+            </div>
+            <button class="btn ghost icon small" id="targetRefresh" title="Check again" aria-label="Check the page again" data-icon="refresh"></button>
+          </div>
+          <div class="target-action" id="targetAction" hidden></div>
+
+          <div class="composer" id="composer">
+            <label class="sr-only" for="text">Text to type</label>
+            <textarea id="text" spellcheck="true" placeholder="Paste or write the text you want typed…"></textarea>
+            <div class="composer-foot">
+              <span id="counts" class="num">0 characters</span>
+              <span class="sep" aria-hidden="true"></span>
+              <span id="estimate" class="num faint"></span>
+              <button class="btn ghost small" id="clearText" hidden>Clear</button>
+            </div>
+          </div>
+
+          <div class="row between options-row">
+            <div class="segmented" id="modeSeg" role="group" aria-label="Typing mode">
+              <button type="button" data-mode="char" aria-pressed="true" title="Types one character at a time">By character</button>
+              <button type="button" data-mode="word" aria-pressed="false" title="Types whole words at once, with natural gaps between them">By word</button>
+            </div>
+            <button class="speed-readout" id="speedReadout" title="Change speed in Settings">
+              <span><b id="speedValue">–</b> WPM</span>
+              <span class="chip" id="speedSource">My profile</span>
+            </button>
+          </div>
+
+          <div class="run" id="run" hidden aria-live="polite">
+            <div class="run-head">
+              <span class="state-dot" id="runDot"></span>
+              <b id="runTitle">Typing</b>
+              <span class="run-meta" id="runMeta"></span>
+            </div>
+            <div class="bar run-bar"><i id="runFill"></i></div>
+            <div class="run-stats">
+              <div><b class="num" id="runPct">0%</b><span>done</span></div>
+              <div><b class="num" id="runWpm">0</b><span>WPM now</span></div>
+              <div><b class="num" id="runEta">–</b><span id="runEtaLabel">left</span></div>
+              <div><b class="num" id="runCorr">0</b><span>fixes</span></div>
+            </div>
+            <div class="run-note" id="runNote"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary large grow" id="startBtn" disabled><span data-icon="play"></span><span>Start typing</span></button>
+            <button class="btn large grow" id="pauseBtn" hidden><span data-icon="pause"></span><span>Pause</span></button>
+            <button class="btn large danger-outline" id="stopBtn" hidden><span data-icon="stop"></span><span>Stop</span></button>
+          </div>
+          <div class="hint" id="hint"></div>
+          <div class="last-run" id="lastRun" hidden></div>
+        </section>
+
+        <!-- Settings ---------------------------------------------------------------->
+        <section class="panel" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
+          <div class="group">
+            <div class="group-title">Speed</div>
+            <div class="field">
+              <div class="label-row">
+                <span class="label">Typing speed</span>
+                <div class="segmented small" id="speedModeSeg" role="group" aria-label="Speed source">
+                  <button type="button" data-v="profile" aria-pressed="true">My profile</button>
+                  <button type="button" data-v="custom" aria-pressed="false">Custom</button>
+                </div>
+              </div>
+              <div class="slider-row">
+                <input type="range" class="range" id="customWpm" min="10" max="200" step="1" aria-label="Custom speed in words per minute" />
+                <output class="num" id="customWpmOut" for="customWpm">60 WPM</output>
+              </div>
+              <p class="help" id="speedHelp"></p>
+            </div>
+            <div class="field">
+              <div class="label-row"><label class="label" for="variation">Natural variation</label><output class="num" id="variationOut" for="variation"></output></div>
+              <input type="range" class="range" id="variation" min="0" max="200" step="5" />
+              <p class="help">How uneven the rhythm between keys is. 100% is your learned rhythm, 0% is metronome-steady.</p>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-title">Pauses</div>
+            <div class="field">
+              <div class="label-row"><label class="label" for="pauseIntensity">Pause intensity</label><output class="num" id="pauseIntensityOut" for="pauseIntensity"></output></div>
+              <input type="range" class="range" id="pauseIntensity" min="0" max="200" step="5" />
+              <p class="help">Hesitations between words and phrases, and longer thinking pauses.</p>
+            </div>
+            <div class="field">
+              <div class="label-row"><label class="label" for="sentencePause">Sentence pause</label><output class="num" id="sentencePauseOut" for="sentencePause"></output></div>
+              <input type="range" class="range" id="sentencePause" min="0" max="300" step="5" />
+            </div>
+            <div class="field">
+              <div class="label-row"><label class="label" for="paragraphPause">Paragraph pause</label><output class="num" id="paragraphPauseOut" for="paragraphPause"></output></div>
+              <input type="range" class="range" id="paragraphPause" min="0" max="300" step="5" />
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-title">Corrections</div>
+            <label class="toggle-row">
+              <span><span class="label">Make and fix typos</span><span class="help">Occasional slips, noticed and corrected with Backspace.</span></span>
+              <span class="switch"><input type="checkbox" id="corrections" /><span></span></span>
+            </label>
+            <div class="field" id="correctionRateField">
+              <div class="label-row"><label class="label" for="correctionRate">Correction frequency</label><output class="num" id="correctionRateOut" for="correctionRate"></output></div>
+              <input type="range" class="range" id="correctionRate" min="0" max="300" step="5" />
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-title">Behavior</div>
+            <div class="select-row">
+              <label class="label" for="countdown">Countdown before typing</label>
+              <select class="select" id="countdown">
+                <option value="0">None</option>
+                <option value="1">1 second</option>
+                <option value="2">2 seconds</option>
+                <option value="3">3 seconds</option>
+                <option value="5">5 seconds</option>
+                <option value="10">10 seconds</option>
+              </select>
+            </div>
+            <div class="select-row">
+              <label class="label" for="newlineMode">Line breaks in rich editors</label>
+              <select class="select" id="newlineMode">
+                <option value="paragraph">New paragraph (Enter)</option>
+                <option value="linebreak">Line break (Shift+Enter)</option>
+              </select>
+            </div>
+            <label class="toggle-row">
+              <span><span class="label">Progress panel on the page</span></span>
+              <span class="switch"><input type="checkbox" id="showOverlay" /><span></span></span>
+            </label>
+            <label class="toggle-row">
+              <span><span class="label">Pause when I type or click</span><span class="help">Esc always stops.</span></span>
+              <span class="switch"><input type="checkbox" id="pauseOnInteract" /><span></span></span>
+            </label>
+            <label class="toggle-row">
+              <span><span class="label">Pause while the tab is in the background</span></span>
+              <span class="switch"><input type="checkbox" id="pauseOnHidden" /><span></span></span>
+            </label>
+            <label class="toggle-row">
+              <span><span class="label">Send key events</span><span class="help">Helps editors that listen for key presses. Turn off if a site reacts oddly.</span></span>
+              <span class="switch"><input type="checkbox" id="keyEvents" /><span></span></span>
+            </label>
+            <label class="toggle-row">
+              <span><span class="label">Close this popup when typing starts</span></span>
+              <span class="switch"><input type="checkbox" id="closePopupOnStart" /><span></span></span>
+            </label>
+          </div>
+
+          <div class="group">
+            <div class="group-title">Site access</div>
+            <label class="toggle-row">
+              <span
+                ><span class="label">Fields inside embedded frames</span
+                ><span class="help">Allows typing into frames from other websites (some editors and forms are embedded this way). Without it, access is given only to the tab you open this popup on.</span></span
+              >
+              <span class="switch"><input type="checkbox" id="allSites" /><span></span></span>
+            </label>
+          </div>
+
+          <div class="group">
+            <div class="group-title">Appearance</div>
+            <div class="label-row">
+              <span class="label">Theme</span>
+              <div class="segmented small" id="themeSeg" role="group" aria-label="Theme">
+                <button type="button" data-v="dark" aria-pressed="true">Dark</button>
+                <button type="button" data-v="light" aria-pressed="false">Light</button>
+                <button type="button" data-v="system" aria-pressed="false">System</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-foot">
+            <button class="btn ghost small" id="resetSettings">Reset to defaults</button>
+            <button class="btn ghost small" id="openShortcuts">Keyboard shortcuts</button>
+          </div>
+        </section>
+
+        <!-- Training ----------------------------------------------------------------->
+        <section class="panel" id="tab-training" role="tabpanel" aria-labelledby="tabbtn-training" hidden>
+          <div class="profile-card">
+            <div class="pc-head">
+              <span class="dot" id="tpDot"></span>
+              <b class="pc-name" id="tpName">Profile</b>
+              <span class="chip" id="tpQuality">Untrained</span>
+            </div>
+            <div class="meter" role="meter" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" id="tpMeterWrap"><i id="tpMeter"></i></div>
+            <div class="pc-sub" id="tpSub"></div>
+          </div>
+
+          <div class="kpis" id="kpis"></div>
+          <ul class="tips" id="tpTips"></ul>
+
+          <div class="quick">
+            <button class="btn" id="importBtn"><span data-icon="upload"></span>Import files</button>
+            <button class="btn" id="pasteSampleBtn"><span data-icon="plus"></span>Paste a sample</button>
+            <button class="btn" id="recordBtn"><span data-icon="record"></span>Record typing</button>
+            <button class="btn" id="analyzeBtn"><span data-icon="spark"></span>Analyze again</button>
+            <input type="file" id="importFile" multiple hidden accept=".txt,.text,.md,.markdown,.html,.htm,.rtf,.docx,.odt,.csv,.tex,.rst,.org,.eml" />
+          </div>
+
+          <div class="paste-box" id="pasteBox" hidden>
+            <label class="sr-only" for="pasteText">Writing sample</label>
+            <textarea id="pasteText" class="textarea" rows="6" placeholder="Paste something you wrote yourself: an email, a post, notes, an essay…"></textarea>
+            <div class="row end">
+              <button class="btn ghost small" id="pasteCancel">Cancel</button>
+              <button class="btn primary small" id="pasteAdd">Add sample</button>
+            </div>
+          </div>
+
+          <div class="studio-link">
+            <button class="btn ghost" id="openStudio"><span data-icon="open"></span>Open Training Studio</button>
+            <span class="faint">Charts, recordings, samples and profiles</span>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="typing-engine.js"></script>
+    <script src="learning-engine.js"></script>
+    <script src="storage.js"></script>
+    <script src="ui-common.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

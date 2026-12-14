@@ -311,6 +311,9 @@ function probeFrame() {
     nested = true;
   }
   const ok = editable(node);
+  // An idle editor frame (TinyMCE, designMode) reports its editable <body> as active even when you are
+  // not in it; pickFrame only trusts that with other evidence.
+  const atBody = ok && !nested && !!node && (node === node.ownerDocument.body || node === node.ownerDocument.documentElement);
   let hasEditable = ok;
   if (!hasEditable) {
     try {
@@ -328,6 +331,7 @@ function probeFrame() {
     hasFocus: document.hasFocus(),
     focusedField: ok && !nested,
     nestedField: ok && nested,
+    bodyField: atBody,
     activeIsFrame,
     activeFrameUrl: activeIsFrame ? top.src || null : null,
     hasEditable,
@@ -381,7 +385,10 @@ async function prepareTab(tabId) {
 function pickFrame(frames) {
   const ready = frames.filter((f) => f.injected !== false);
   const top = frames.find((f) => f.frameId === 0) || null;
-  if (top && top.focusedField && top.injected !== false) return { frameId: 0, info: top.info };
+  // A frame whose editable <body> is "active" only counts when it has focus, or when the page's focus is on it.
+  const real = (f) =>
+    !f.bodyField || f.hasFocus || (!!top && f !== top && top.activeIsFrame && !!top.activeFrameUrl && top.activeFrameUrl === f.url);
+  if (top && top.focusedField && top.injected !== false && real(top)) return { frameId: 0, info: top.info };
   const rank = (list) =>
     list.slice().sort((a, b) => {
       if (a.hasFocus !== b.hasFocus) return a.hasFocus ? -1 : 1;
@@ -390,7 +397,7 @@ function pickFrame(frames) {
       if (am !== bm) return am ? -1 : 1;
       return (b.lastFocusAt || 0) - (a.lastFocusAt || 0);
     });
-  const direct = rank(ready.filter((f) => f.focusedField));
+  const direct = rank(ready.filter((f) => f.focusedField && real(f)));
   if (direct.length) return { frameId: direct[0].frameId, info: direct[0].info };
   const nested = rank(ready.filter((f) => f.nestedField));
   if (nested.length) return { frameId: nested[0].frameId, info: nested[0].info };
@@ -668,15 +675,16 @@ const handlers = {
   async 'pat:finished'(msg, sender) {
     if (!fromContentScript(sender) || !msg.snapshot) return { ok: false };
     const snap = msg.snapshot;
-    let wasCurrent = false;
+    // The page's last progress report may already have marked the run finished; record it once either way.
+    let record = false;
     const s = await updateSession((cur) => {
       if (!cur || cur.id !== snap.sessionId) return undefined;
-      wasCurrent = !FINAL.has(cur.status) || !!cur.orphaned;
-      return Object.assign(mergeSnapshot(cur, snap, sender.frameId), { orphaned: false });
+      record = !cur.recorded;
+      return Object.assign(mergeSnapshot(cur, snap, sender.frameId), { orphaned: false, recorded: true });
     });
     if (s && s.id === snap.sessionId) {
       if (sender.frameId !== 0) sendToFrame(sender.tab.id, 0, { type: 'pat:hud', snapshot: snap });
-      if (wasCurrent && (s.status === 'done' || s.committed > 0)) {
+      if (record && (s.status === 'done' || s.committed > 0)) {
         await Store.saveLastRun({
           state: s.status,
           total: s.total,
@@ -775,4 +783,4 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 // Handy for automated tests (only reachable from inside the extension).
-self.PATBackground = { startRun, control, describeTarget, verifySession, getSession, pickFrame, restrictedPage };
+self.PATBackground = { startRun, control, describeTarget, verifySession, getSession, pickFrame, restrictedPage, toggleFromShortcut };

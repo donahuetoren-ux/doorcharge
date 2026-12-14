@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Training Studio · Personal Autotyper</title>
+    <link rel="icon" href="icons/icon32.png" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="training.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <!-- Sidebar ------------------------------------------------------------------>
+      <aside class="side">
+        <div class="side-brand">
+          <img src="icons/icon48.png" width="30" height="30" alt="" />
+          <div>
+            <div class="sb-title">Personal Autotyper</div>
+            <div class="sb-sub">Training Studio</div>
+          </div>
+        </div>
+        <nav class="side-nav" aria-label="Training Studio">
+          <a href="#overview" data-page="overview"><span class="ni" data-icon="spark"></span>Overview</a>
+          <a href="#samples" data-page="samples"><span class="ni" data-icon="upload"></span>Writing samples<span class="count" id="navSamples"></span></a>
+          <a href="#record" data-page="record"><span class="ni" data-icon="record"></span>Record typing<span class="count" id="navRecordings"></span></a>
+          <a href="#testdrive" data-page="testdrive"><span class="ni" data-icon="play"></span>Test drive</a>
+          <a href="#profiles" data-page="profiles"><span class="ni" data-icon="target"></span>Profiles</a>
+          <a href="#privacy" data-page="privacy"><span class="ni" data-icon="lock"></span>Privacy &amp; data</a>
+        </nav>
+        <div class="side-foot">
+          <label class="sf-label" for="sideProfile">Active profile</label>
+          <select class="select" id="sideProfile"></select>
+          <div class="segmented small theme-seg" id="sideTheme" role="group" aria-label="Theme">
+            <button type="button" data-v="dark">Dark</button>
+            <button type="button" data-v="light">Light</button>
+            <button type="button" data-v="system">System</button>
+          </div>
+          <p class="sf-note">Everything here stays on this computer.</p>
+        </div>
+      </aside>
+
+      <main class="main" id="main">
+        <!-- Overview ------------------------------------------------------------>
+        <section class="page" id="page-overview" data-page="overview" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Overview</h1>
+              <p class="lede" id="ovLede">What Personal Autotyper has learned about how you type and write.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn" id="ovRebuild"><span data-icon="spark"></span>Analyze again</button>
+            </div>
+          </header>
+
+          <div class="welcome card" id="welcome" hidden>
+            <div class="wl-text">
+              <h2 id="welcomeTitle">Teach it how you type</h2>
+              <p>Three short steps. Everything you add is analyzed on this computer and never leaves it.</p>
+            </div>
+            <ol class="steps">
+              <li class="step" id="step1">
+                <span class="step-num">1</span>
+                <div>
+                  <b>Add writing samples</b>
+                  <p>Paste or import a few things you wrote: emails, posts, notes. This teaches your punctuation, capitalization and sentence habits.</p>
+                  <a class="btn small" href="#samples">Add samples</a>
+                </div>
+              </li>
+              <li class="step" id="step2">
+                <span class="step-num">2</span>
+                <div>
+                  <b>Record your typing</b>
+                  <p>Type naturally for two or three minutes. Only the timing of your keys in that box is recorded, to learn speed, rhythm, pauses and corrections.</p>
+                  <a class="btn small" href="#record">Record typing</a>
+                </div>
+              </li>
+              <li class="step" id="step3">
+                <span class="step-num">3</span>
+                <div>
+                  <b>Type anywhere</b>
+                  <p>Click into a text field on any page, open Personal Autotyper from the toolbar, paste your text and press Start.</p>
+                  <a class="btn small" href="#testdrive">Try a test drive</a>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="hero-row">
+            <div class="card hero">
+              <div class="hero-label">Typing pace</div>
+              <div class="hero-figure"><span id="heroWpm">–</span><span class="hero-unit">WPM</span></div>
+              <div class="hero-sub" id="heroSub">pauses and corrections included</div>
+            </div>
+            <div class="card strength">
+              <div class="row between">
+                <div>
+                  <div class="hero-label">Profile strength</div>
+                  <div class="strength-name"><span class="dot" id="ovDot"></span><b id="ovName">Profile</b></div>
+                </div>
+                <span class="chip" id="ovQuality">Untrained</span>
+              </div>
+              <div class="meter" role="meter" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" id="ovMeterWrap"><i id="ovMeter"></i></div>
+              <div class="strength-parts">
+                <div><span class="faint">Typing data</span><b class="num" id="ovTiming">0%</b></div>
+                <div><span class="faint">Writing samples</span><b class="num" id="ovStyle">0%</b></div>
+              </div>
+              <ul class="tips" id="ovTips"></ul>
+            </div>
+          </div>
+
+          <div class="kpi-row" id="ovKpis"></div>
+
+          <h2 class="section-title">Typing rhythm</h2>
+          <div class="empty card" id="ovTimingEmpty" hidden>
+            <span class="empty-ico" data-icon="record"></span>
+            <div>
+              <b>No typing recorded yet</b>
+              <p>Record a short typing session to see your rhythm, pauses and how you fix typos. Until then the profile types like a natural baseline typist.</p>
+            </div>
+            <a class="btn primary" href="#record">Record typing</a>
+          </div>
+          <div class="chart-grid" id="ovTimingCharts"></div>
+
+          <h2 class="section-title">Writing style</h2>
+          <div class="empty card" id="ovStyleEmpty" hidden>
+            <span class="empty-ico" data-icon="upload"></span>
+            <div>
+              <b>No writing samples yet</b>
+              <p>Add a few things you wrote to see your sentence lengths, punctuation and capitalization habits.</p>
+            </div>
+            <a class="btn primary" href="#samples">Add samples</a>
+          </div>
+          <div class="kpi-row" id="ovStyleKpis"></div>
+          <div class="chart-grid" id="ovStyleCharts"></div>
+          <div class="card facts" id="ovFacts" hidden>
+            <h3>Habits found in your writing</h3>
+            <div class="fact-list" id="ovFactList"></div>
+            <h3 class="top-words-title">Words you use most</h3>
+            <div class="word-cloud" id="ovWords"></div>
+          </div>
+        </section>
+
+        <!-- Writing samples ------------------------------------------------------>
+        <section class="page" id="page-samples" data-page="samples" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Writing samples</h1>
+              <p class="lede">Things you wrote yourself teach your punctuation, capitalization, sentence and paragraph habits, and which words you type most fluently. The text you type is never changed: samples only shape the timing.</p>
+            </div>
+          </header>
+
+          <div class="add-grid">
+            <div class="card add-paste">
+              <h3>Paste text</h3>
+              <input class="input" id="sampleTitle" placeholder="Title (optional)" maxlength="80" />
+              <textarea class="textarea" id="sampleText" rows="8" placeholder="Paste an email, a post, notes or an essay you wrote…"></textarea>
+              <div class="row between">
+                <span class="faint num" id="sampleCount">0 words</span>
+                <button class="btn primary" id="sampleAdd" disabled><span data-icon="plus"></span>Add sample</button>
+              </div>
+            </div>
+            <div class="card dropzone" id="dropzone" tabindex="0" role="button" aria-label="Import files: drop them here or press Enter to choose">
+              <span class="dz-ico" data-icon="upload"></span>
+              <b>Drop files here</b>
+              <span class="muted">or <span class="link">choose files</span> from your computer</span>
+              <span class="faint dz-types">.txt · .md · .docx · .odt · .rtf · .html</span>
+              <input type="file" id="sampleFiles" multiple hidden accept=".txt,.text,.md,.markdown,.html,.htm,.rtf,.docx,.odt,.csv,.tex,.rst,.org,.eml" />
+            </div>
+          </div>
+
+          <div class="list-head">
+            <h2 class="section-title">Your samples</h2>
+            <span class="faint num" id="samplesSummary"></span>
+          </div>
+          <div class="card list" id="samplesList"></div>
+        </section>
+
+        <!-- Record typing ----------------------------------------------------------->
+        <section class="page" id="page-record" data-page="record" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Record typing</h1>
+              <p class="lede">Type naturally, as you normally would, typos and all. Recording starts with your first key press. Only the timing of keys in this box is recorded; nothing you type on websites is ever recorded.</p>
+            </div>
+            <div class="segmented" id="recMode" role="group" aria-label="Recording mode">
+              <button type="button" data-v="free" aria-pressed="true">Free writing</button>
+              <button type="button" data-v="copy" aria-pressed="false">Copy a passage</button>
+            </div>
+          </header>
+
+          <div class="card rec-card">
+            <div class="prompt" id="recPrompt">
+              <div class="prompt-text">
+                <span class="faint" id="recPromptLabel">Need an idea?</span>
+                <p id="recPromptText"></p>
+              </div>
+              <button class="btn ghost small" id="recNewPrompt"><span data-icon="refresh"></span>Another</button>
+            </div>
+            <label class="sr-only" for="recArea">Typing area</label>
+            <textarea id="recArea" class="rec-area" spellcheck="false" autocomplete="off" placeholder="Start typing here…"></textarea>
+            <div class="rec-stats">
+              <div><span class="faint">Time</span><b class="num" id="recTime">0:00</b></div>
+              <div><span class="faint">Characters</span><b class="num" id="recChars">0</b></div>
+              <div><span class="faint">Speed</span><b class="num" id="recWpm">–</b></div>
+              <div><span class="faint">Backspaces</span><b class="num" id="recBs">0</b></div>
+              <div class="rec-goal">
+                <div class="row between"><span class="faint">Goal: about 1,500 characters</span><span class="faint num" id="recGoalPct">0%</span></div>
+                <div class="meter"><i id="recGoal"></i></div>
+              </div>
+            </div>
+            <div class="rec-warn" id="recWarn" hidden></div>
+            <div class="row end rec-actions">
+              <button class="btn ghost" id="recDiscard" disabled>Discard</button>
+              <button class="btn primary" id="recSave" disabled><span data-icon="check"></span>Save recording</button>
+            </div>
+          </div>
+
+          <div class="list-head">
+            <h2 class="section-title">Recordings</h2>
+            <span class="faint num" id="recSummary"></span>
+          </div>
+          <div class="card list" id="recList"></div>
+        </section>
+
+        <!-- Test drive ---------------------------------------------------------------->
+        <section class="page" id="page-testdrive" data-page="testdrive" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Test drive</h1>
+              <p class="lede">Watch your profile type, with your current settings, exactly the way it will on websites.</p>
+            </div>
+          </header>
+          <div class="td-grid">
+            <div class="card td-in">
+              <div class="row between">
+                <h3>Text to type</h3>
+                <button class="btn ghost small" id="tdUseDraft">Use popup text</button>
+              </div>
+              <textarea class="textarea" id="tdText" rows="9"></textarea>
+              <div class="td-summary" id="tdSummary"></div>
+              <div class="row td-actions">
+                <button class="btn primary" id="tdStart"><span data-icon="play"></span>Start</button>
+                <button class="btn" id="tdPause" disabled><span data-icon="pause"></span>Pause</button>
+                <button class="btn" id="tdStop" disabled><span data-icon="stop"></span>Stop</button>
+                <div class="segmented small td-kind" id="tdKind" role="group" aria-label="Output field">
+                  <button type="button" data-v="plain" aria-pressed="true">Plain box</button>
+                  <button type="button" data-v="rich" aria-pressed="false">Rich editor</button>
+                </div>
+              </div>
+            </div>
+            <div class="card td-out">
+              <div class="row between">
+                <h3>Output</h3>
+                <span class="faint num" id="tdState">Ready</span>
+              </div>
+              <textarea class="textarea td-field" id="tdOut" rows="9" spellcheck="false" aria-label="Output (plain text box)"></textarea>
+              <div class="textarea td-field rich" id="tdRich" contenteditable="true" spellcheck="false" aria-label="Output (rich text editor)" hidden></div>
+              <div class="bar td-bar"><i id="tdFill"></i></div>
+              <div class="td-stats">
+                <div><b class="num" id="tdPct">0%</b><span class="faint">done</span></div>
+                <div><b class="num" id="tdWpm">0</b><span class="faint">WPM now</span></div>
+                <div><b class="num" id="tdAvg">0</b><span class="faint">WPM average</span></div>
+                <div><b class="num" id="tdCorr">0</b><span class="faint">corrections</span></div>
+                <div><b class="num" id="tdTime">0:00</b><span class="faint">elapsed</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Profiles ------------------------------------------------------------------>
+        <section class="page" id="page-profiles" data-page="profiles" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Profiles</h1>
+              <p class="lede">Keep separate profiles for different contexts, such as work email and casual chat. Each has its own samples, recordings and learned model.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn" id="profImport"><span data-icon="upload"></span>Import</button>
+              <button class="btn primary" id="profNew"><span data-icon="plus"></span>New profile</button>
+              <input type="file" id="profImportFile" accept=".json,application/json" hidden />
+            </div>
+          </header>
+          <div class="profile-grid" id="profileGrid"></div>
+        </section>
+
+        <!-- Privacy ---------------------------------------------------------------------->
+        <section class="page" id="page-privacy" data-page="privacy" hidden>
+          <header class="page-head">
+            <div>
+              <h1>Privacy &amp; data</h1>
+              <p class="lede">Personal Autotyper has no servers and makes no network requests. Your samples, recordings and profiles are stored in this browser only.</p>
+            </div>
+          </header>
+          <div class="privacy-grid">
+            <div class="card prose">
+              <h3>What is stored, and where</h3>
+              <ul>
+                <li><b>Writing samples and recordings</b> you add here, and the profiles learned from them, in Chrome's local extension storage on this computer.</li>
+                <li><b>Your settings and the text in the popup</b>, so they are there next time.</li>
+                <li><b>The progress of a running session</b>, in memory only; it is cleared when Chrome closes.</li>
+              </ul>
+              <h3>What it can access</h3>
+              <ul>
+                <li><b>The current tab, only when you use it</b> (opening the popup, the shortcut or the right-click menu). It then finds the focused field and types into it.</li>
+                <li><b>Your own key presses on that page only pause typing</b> (Esc stops it). They are not recorded or stored.</li>
+                <li><b>Typing timing is recorded only on the Record typing page</b>, and only in its typing box.</li>
+                <li><b>Frames from other websites</b> are reachable only if you turn on that option in the popup's settings.</li>
+              </ul>
+            </div>
+            <div class="side-stack">
+              <div class="card storage-card">
+                <h3>Storage used</h3>
+                <div class="storage-figure"><span id="pvBytes">–</span></div>
+                <div class="storage-rows" id="pvCounts"></div>
+                <button class="btn" id="pvExport"><span data-icon="open"></span>Export all profiles</button>
+              </div>
+              <div class="card danger-card">
+                <h3>Delete everything</h3>
+                <p class="muted">Removes every profile, sample, recording and setting. This cannot be undone. Export first if you might want them back.</p>
+                <button class="btn danger-solid" id="pvWipe"><span data-icon="trash"></span>Delete all data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+    <dialog class="dialog" id="confirmDialog">
+      <form method="dialog">
+        <h3 id="confirmTitle">Are you sure?</h3>
+        <p class="muted" id="confirmText"></p>
+        <div class="row end">
+          <button class="btn ghost" value="cancel">Cancel</button>
+          <button class="btn danger-solid" value="ok" id="confirmOk">Delete</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="typing-engine.js"></script>
+    <script src="learning-engine.js"></script>
+    <script src="storage.js"></script>
+    <script src="ui-common.js"></script>
+    <script src="charts.js"></script>
+    <script src="training.js"></script>
+  </body>
+</html>

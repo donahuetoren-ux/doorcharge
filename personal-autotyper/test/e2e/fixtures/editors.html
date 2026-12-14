@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editors · test page</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+  h2 { font-size: 13px; margin: 16px 0 4px; }
+  #lexical, #pm .ProseMirror, #quill, #draft > div, #reactta-el, #slate-editable { width: 520px; }
+</style>
+</head>
+<body>
+  <h2>Lexical</h2>
+  <div id="lexical" contenteditable="true" style="min-height:40px;border:1px solid #ccc"></div>
+  <h2>Slate</h2>
+  <div id="slate"></div>
+  <h2>ProseMirror</h2>
+  <div id="pm" style="border:1px solid #ccc"></div>
+  <h2>Quill</h2>
+  <div id="quill"></div>
+  <h2>Draft.js</h2>
+  <div id="draft"></div>
+  <h2>React controlled textarea</h2>
+  <div id="reactta"></div>
+  <script src="/editors.bundle.js"></script>
+</body>
+</html>

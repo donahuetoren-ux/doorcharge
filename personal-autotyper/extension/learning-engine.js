@@ -723,7 +723,7 @@
     if (D[0] === ep.charBefore && rest(D.slice(1), R, D.length - 1)) return 'double';
     if (rest(D, R.slice(1), D.length) && R.length > D.length) return 'omission';
     if (D[0] !== R[0] && isNeighbor(D[0], R[0])) return 'adjacent';
-    if (D[0] !== R[0]) return 'adjacent';
+    // A wrong key that is not next to the right one (buildModel counts these with substitutions).
     return 'other';
   }
 
@@ -1115,10 +1115,31 @@
     return { styleScore: round(styleScore, 2), timingScore: round(timingScore, 2), overall, label, tips, sampleWords, typedChars };
   }
 
+  const paceCache = new Map();
+  /** Overall pace (pauses and corrections included) of a model on everyday prose. */
+  function naturalPace(m) {
+    if (m.overallWpm) return m.overallWpm;
+    const key = JSON.stringify([m.wpm, m.sigma, m.pauses, m.errors.rate, m.burst]);
+    if (!paceCache.has(key)) {
+      let wpm = 0;
+      try {
+        const text = Array(4).fill(Engine.REFERENCE_TEXT).join(' ');
+        wpm = Engine.estimate(text, m, { speedMode: 'profile' }, { multiline: true }).wpm;
+      } catch (e) {
+        wpm = m.wpm * 0.72;
+      }
+      if (paceCache.size > 20) paceCache.clear();
+      paceCache.set(key, wpm);
+    }
+    return paceCache.get(key);
+  }
+
   /** Short human-readable figures for a model (used by the popup and the studio). */
   function describeModel(model) {
     const m = Engine.normalizeModel(model);
     return {
+      overallWpm: Math.round(naturalPace(m)),
+      burstWpm: Math.round(m.wpm),
       wpm: Math.round(m.wpm),
       variationPct: Math.round(m.sigma * 100),
       pausesPer100Words: round(

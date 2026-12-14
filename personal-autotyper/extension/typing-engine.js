@@ -657,6 +657,18 @@
       return s.speedMode === 'custom' ? clamp(s.customWpm * s.burstRatio, 5, 400) : model.wpm;
     }
 
+    /**
+     * With a custom speed, pauses and the pauses around corrections stretch or
+     * shrink with the chosen pace (partly: people who type faster still pause),
+     * so the overall pace can reach the chosen WPM even on short texts.
+     */
+    function tempo() {
+      const s = S();
+      if (s.speedMode !== 'custom') return 1;
+      const natural = model.overallWpm || model.wpm * 0.72;
+      return clamp(Math.pow(natural / Math.max(5, s.customWpm), 0.75), 0.2, 3);
+    }
+
     function iki(g, a) {
       const s = S();
       const variation = s.variation;
@@ -738,7 +750,7 @@
         burstLeft = Math.max(12, lognormal(model.burst));
       }
       if (ms >= 1200) burstLeft = Math.max(12, lognormal(model.burst));
-      return ms > 0 ? { ms, tag } : null;
+      return ms > 0 ? { ms: ms * tempo(), tag } : null;
     }
 
     function errorProbability(k) {
@@ -791,10 +803,10 @@
       let step = 0;
       while (remaining > 0 && field.length > 0) {
         let delay;
-        if (step === 0) delay = lognormal(E.react) * (late ? 1.6 : 1);
+        if (step === 0) delay = lognormal(E.react) * (late ? 1.6 : 1) * tempo();
         else if (hold) delay = step === 1 ? rng.range(380, 520) : rng.range(28, 40);
-        else if (useWord) delay = lognormal({ median: 240, sigma: 0.35 });
-        else delay = clamp(lognormal(E.backspace), 30, 900);
+        else if (useWord) delay = lognormal({ median: 240, sigma: 0.35 }) * Math.sqrt(tempo());
+        else delay = clamp(lognormal(E.backspace) * Math.sqrt(tempo()), 30, 900);
         let cnt = 1;
         if (useWord) cnt = Math.max(1, Math.min(ctrlBackspaceLength(), charsBackToLineStart()));
         yield emitDelete(cnt, delay);
@@ -899,7 +911,7 @@
           first = false;
         }
         yield* deletions(field.length - committed, late || d >= 5);
-        resumeDelay = lognormal(E.resume);
+        resumeDelay = lognormal(E.resume) * tempo();
         suppress = 3;
       })();
     }
@@ -987,6 +999,16 @@
     return buf.join('');
   }
 
+  /**
+   * Seeds shared by the speed solver and the estimate, so an estimate shows the
+   * pace a run is calibrated to. Short texts use more plans (they are cheap and
+   * one random draw would swing the result).
+   */
+  const PLAN_SEEDS = [99, 7, 1234, 4242, 515, 8080, 2718, 3141];
+  function seedsFor(length) {
+    return PLAN_SEEDS.slice(0, clamp(Math.floor(6000 / Math.max(1, length)), 1, PLAN_SEEDS.length));
+  }
+
   function planTotals(text, model, settings, seed) {
     const plan = createPlan(text, model, settings, { seed });
     let ms = 0;
@@ -1005,11 +1027,18 @@
     const all = graphemes(prepareText(text));
     if (all.length < 20) return 1;
     const sample = all.length > 4000 ? all.slice(0, 4000).join('') : all.join('');
+    const seeds = seedsFor(Math.min(all.length, 4000));
     let r = 1;
     for (let it = 0; it < 6; it++) {
-      const t = planTotals(sample, model, Object.assign({}, s, { burstRatio: r }), 99);
-      if (!(t.ms > 0)) break;
-      const wpm = t.chars / 5 / (t.ms / 60000);
+      let ms = 0;
+      let chars = 0;
+      for (const seed of seeds) {
+        const t = planTotals(sample, model, Object.assign({}, s, { burstRatio: r }), seed);
+        ms += t.ms;
+        chars += t.chars;
+      }
+      if (!(ms > 0)) break;
+      const wpm = chars / 5 / (ms / 60000);
       const next = clamp(r * (s.customWpm / wpm), 0.5, 5);
       const done = Math.abs(next - r) < 0.005;
       r = next;
@@ -1031,18 +1060,23 @@
     const sample = all.length > 20000 ? all.slice(0, 20000).join('') : prepared;
     const s = normalizeSettings(settings);
     if (s.speedMode === 'custom' && opts.solve !== false) s.burstRatio = solveBurstRatio(sample, model, s);
-    const plan = createPlan(sample, model, s, { seed: 1234567 });
+    const seeds = seedsFor(Math.min(all.length, 20000));
     let ms = 0;
     let pauseMs = 0;
     let corrections = 0;
     let keystrokes = 0;
-    for (const act of plan.iterator) {
-      ms += act.delay;
-      if (act.episode) corrections++;
-      if (act.tag && act.tag !== 'typo' && act.tag !== 'continue' && act.tag !== 'correction') pauseMs += Math.max(0, act.delay - 200);
-      keystrokes += act.kind === 'delete' ? act.count : graphemes(act.text).length;
+    let planned = 0;
+    for (const seed of seeds) {
+      const plan = createPlan(sample, model, s, { seed });
+      for (const act of plan.iterator) {
+        ms += act.delay;
+        if (act.episode) corrections++;
+        if (act.tag && act.tag !== 'typo' && act.tag !== 'continue' && act.tag !== 'correction') pauseMs += Math.max(0, act.delay - 200);
+        keystrokes += act.kind === 'delete' ? act.count : graphemes(act.text).length;
+      }
+      planned += plan.total;
     }
-    const scale = all.length / plan.total;
+    const scale = all.length / Math.max(1, planned);
     const totalMs = ms * scale;
     return {
       ms: totalMs,
@@ -1705,6 +1739,7 @@
     heuristicDigraph,
     familiarityFactor,
     referenceMean,
+    REFERENCE_TEXT,
     TypingSession,
     createInputAdapter,
     dom: { deepActiveElement, resolveEditable, TEXT_INPUT_TYPES },

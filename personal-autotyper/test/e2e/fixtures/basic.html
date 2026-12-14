@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compose · test page</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; background: #f6f7f9; color: #1d2230; }
+  .lbl { display: block; margin: 14px 0 4px; font-weight: 600; }
+  textarea, input, [contenteditable], iframe { width: 520px; box-sizing: border-box; }
+  textarea { height: 84px; }
+  [contenteditable] { min-height: 56px; border: 1px solid #aab; background: #fff; padding: 6px; }
+  iframe { height: 104px; border: 1px solid #aab; background: #fff; }
+</style>
+</head>
+<body>
+  <h1>Test page</h1>
+
+  <label class="lbl" for="ta">Message</label>
+  <textarea id="ta"></textarea>
+
+  <label class="lbl" for="inp">Subject</label>
+  <input id="inp" type="text">
+
+  <label class="lbl" for="email">Email</label>
+  <input id="email" type="email">
+
+  <span class="lbl" id="ceLabel">Notes</span>
+  <div id="ce" contenteditable="true" aria-labelledby="ceLabel"></div>
+
+  <span class="lbl">Same-site frame</span>
+  <iframe id="same" src="/frame.html" title="Same-site frame"></iframe>
+
+  <span class="lbl">Frame from another site</span>
+  <iframe id="cross" src="http://other.test/frame.html" title="Frame from another site"></iframe>
+
+  <span class="lbl">Classic editor frame (about:blank with an editable body, like TinyMCE)</span>
+  <iframe id="blank" title="Classic editor"></iframe>
+
+  <span class="lbl">designMode frame</span>
+  <iframe id="design" title="Design mode editor"></iframe>
+
+  <span class="lbl">Shadow DOM</span>
+  <div id="shadowHost"></div>
+
+  <p><button id="addField" type="button">Add a field</button></p>
+  <div id="dynSlot"></div>
+
+  <script>
+    // Everything the page sees, for assertions about the events the extension produces.
+    window.__inputLog = [];
+    const logInput = (e) => {
+      const t = e.composedPath()[0];
+      window.__inputLog.push({ id: (t && t.id) || (t && t.tagName) || '', type: e.inputType, data: e.data });
+    };
+    document.addEventListener('input', logInput, true);
+
+    // An about:blank frame whose body is editable (how TinyMCE and similar editors work).
+    const blank = document.getElementById('blank').contentDocument;
+    blank.open();
+    blank.write('<!doctype html><html><head><style>body{font:14px/1.4 system-ui,sans-serif;margin:8px}</style></head>' +
+      '<body id="tinymce" class="mce-content-body" contenteditable="true"><p><br></p></body></html>');
+    blank.close();
+
+    // An about:blank frame in designMode (older editors).
+    const design = document.getElementById('design').contentDocument;
+    design.open();
+    design.write('<!doctype html><html><head><style>body{font:14px/1.4 system-ui,sans-serif;margin:8px}</style></head><body></body></html>');
+    design.close();
+    design.designMode = 'on';
+
+    // Fields inside an open shadow root (web components).
+    const root = document.getElementById('shadowHost').attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<style>input,div{width:520px;box-sizing:border-box;font:inherit}div{min-height:48px;border:1px solid #aab;background:#fff;padding:6px;margin-top:6px}</style>' +
+      '<input id="shadowInput" aria-label="Shadow field">' +
+      '<div id="shadowCe" contenteditable="true" aria-label="Shadow notes"></div>';
+    root.addEventListener('input', logInput, true);
+
+    // A field that only appears after the page has loaded.
+    document.getElementById('addField').addEventListener('click', () => {
+      setTimeout(() => {
+        const ta = document.createElement('textarea');
+        ta.id = 'dyn';
+        ta.setAttribute('aria-label', 'Late field');
+        document.getElementById('dynSlot').append(ta);
+      }, 400);
+    });
+  </script>
+</body>
+</html>
